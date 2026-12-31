@@ -1,0 +1,8 @@
+# batch_size and num_workers are per process (GPU) in distributed training
+train:
+  batch_size: 128
+  num_workers: 0
+
+test:
+  batch_size: 256
+  num_workers: 0
