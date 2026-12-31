@@ -38,7 +38,7 @@ class BaseRunner:
         metrics : dict[str, list[BaseMetric]]
             Metrics for training ('train') and inference ('inference').
         batch_transforms : dict[str, dict[str, nn.Sequential]]
-            Transforms applied to the whole batch, by tensor name.
+            Transforms applied to the whole batch, by tensor name ('batch' for all tensors).
         device_tensors : list[str]
             Names of the batch entries to move to the device.
         """
@@ -53,6 +53,9 @@ class BaseRunner:
         Move the batch tensors to the device and apply the batch transforms on it ('train'
         or 'inference' ones depending on 'is_train'). Transforming on the device is faster
         than instance transforms, especially on GPU.
+
+        The transform named 'batch' takes and returns the whole batch, for the changes that must
+        agree between the tensors. It is applied before the transforms of single tensors.
         """
         for key in self.device_tensors:
             if key not in batch:
@@ -65,8 +68,10 @@ class BaseRunner:
 
         transforms = self.batch_transforms.get('train' if is_train else 'inference')
         if transforms is not None:
+            if 'batch' in transforms:
+                batch = transforms['batch'](batch)
             for name, transform in transforms.items():
-                if name in batch:
+                if name != 'batch' and name in batch:
                     batch[name] = transform(batch[name])
         return batch
 

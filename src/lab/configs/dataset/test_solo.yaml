@@ -1,0 +1,20 @@
+# Final test only: do not choose models or hyperparameters on it
+solo_near: # Solar Orbiter within 30 degrees of Earth
+  _target_: lab.dataset.solar.SolarMagnetogramDataset
+  name: solo_near_512
+  split: test
+  leak_free_only: true
+  shuffle_index: true # fixed random order (seed 42), for the saved examples
+  local_path: null # null (Hugging Face Hub) or a 'save_to_disk' directory
+  columns: [euv, channel_mask, mag, valid, cycle_sign, b0_deg, timestamp]
+  instance_transforms: null
+
+solo_fsi: # the far side
+  _target_: lab.dataset.solar.SolarMagnetogramDataset
+  name: solo_fsi_512
+  split: test
+  leak_free_only: true
+  shuffle_index: true
+  local_path: null
+  columns: ${dataset.solo_near.columns}
+  instance_transforms: null

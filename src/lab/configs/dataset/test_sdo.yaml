@@ -1,0 +1,20 @@
+sdo:
+  _target_: lab.dataset.solar.SolarMagnetogramDataset
+  name: sdo_512
+  split: test
+  shuffle_index: true # fixed random order (seed 42), for the saved examples
+  local_path: null # null (Hugging Face Hub) or a 'save_to_disk' directory
+  columns: [euv, channel_mask, mag, valid, cycle_sign, b0_deg, timestamp]
+  instance_transforms: null
+
+sdo_no193: # the channels of Solar Orbiter
+  _target_: lab.dataset.solar.SolarMagnetogramDataset
+  name: sdo_512
+  split: ${dataset.sdo.split}
+  shuffle_index: true
+  local_path: ${dataset.sdo.local_path}
+  columns: ${dataset.sdo.columns}
+  instance_transforms:
+    channel_mask:
+      _target_: lab.dataset.transforms.RemoveChannels
+      channels: [1]

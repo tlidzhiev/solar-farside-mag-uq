@@ -1,0 +1,8 @@
+stereo:
+  _target_: lab.dataset.solar.SolarMagnetogramDataset
+  name: stereo_512
+  split: test
+  shuffle_index: true # fixed random order (seed 42), for the saved examples
+  local_path: null # null (Hugging Face Hub) or a 'save_to_disk' directory
+  columns: [euv, channel_mask, mag, valid, cycle_sign, b0_deg, timestamp]
+  instance_transforms: null

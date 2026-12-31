@@ -3,9 +3,10 @@ from math import cos, pi
 
 from hydra.utils import instantiate
 from omegaconf import DictConfig
-from torch import nn
 from torch.optim import Optimizer
 from torch.optim.lr_scheduler import LambdaLR, LRScheduler
+
+from lab.model.base import BaseModel
 
 _SCHEDULER_NAMES = ('constant', 'constant_warmup', 'cosine', 'cosine_warmup')
 
@@ -134,13 +135,14 @@ def get_lr_scheduler(
 def _build_optimizer_and_scheduler(
     optimizer_config: DictConfig,
     lr_scheduler_config: DictConfig,
-    module: nn.Module,
+    module: BaseModel,
     total_steps: int,
 ) -> tuple[Optimizer, LRScheduler]:
-    params = [p for p in module.parameters() if p.requires_grad]
     # _convert_='all' turns lists (e.g. Adam betas) into plain lists, so the optimizer state
     # is saved without omegaconf objects (checkpoints are loaded with weights_only=True)
-    optimizer = instantiate(optimizer_config, params=params, _convert_='all')
+    optimizer = instantiate(optimizer_config, _partial_=True, _convert_='all')(
+        module.get_param_groups()
+    )
     lr_scheduler = get_lr_scheduler(lr_scheduler_config, optimizer, total_steps)
     return optimizer, lr_scheduler
 
@@ -148,7 +150,7 @@ def _build_optimizer_and_scheduler(
 def get_optimizers_and_schedulers(
     optimizer_config: DictConfig,
     lr_scheduler_config: DictConfig,
-    model: nn.Module,
+    model: BaseModel,
     total_steps: int,
 ) -> tuple[dict[str, Optimizer], dict[str, LRScheduler]]:
     """
@@ -167,8 +169,9 @@ def get_optimizers_and_schedulers(
         Single optimizer config or mapping of submodule names to optimizer configs.
     lr_scheduler_config : DictConfig
         Single LR scheduler config or mapping of submodule names to LR scheduler configs.
-    model : nn.Module
-        Model (single module or container with named submodules).
+    model : BaseModel
+        Model (single module or container with named submodules, which are also 'BaseModel').
+        The parameter groups are from its (or their) 'get_param_groups'.
     total_steps : int
         Total number of optimizer steps.
 
@@ -229,9 +232,9 @@ def get_optimizers_and_schedulers(
         if not hasattr(model, name):
             raise ValueError(f"Model {type(model).__name__} has no submodule '{name}'.")
         submodule = getattr(model, name)
-        if not isinstance(submodule, nn.Module):
+        if not isinstance(submodule, BaseModel):
             raise TypeError(
-                f"Submodule '{name}' of {type(model).__name__} must be an nn.Module, "
+                f"Submodule '{name}' of {type(model).__name__} must be a BaseModel, "
                 f'got {type(submodule).__name__}.'
             )
 

@@ -1,11 +1,10 @@
 import logging
 
 import hydra
-from hydra.utils import instantiate
+from hydra.utils import get_class, instantiate
 from omegaconf import DictConfig, OmegaConf
 
 from lab.dataset.utils import get_dataloaders
-from lab.training.trainer import Trainer
 from lab.utils.distributed import get_accelerator
 from lab.utils.init import set_random_seed, set_tf32, setup_saving_and_logging
 from lab.utils.io import get_root
@@ -19,7 +18,7 @@ from lab.utils.optim import get_optimizers_and_schedulers
 )
 def main(config: DictConfig) -> None:
     """
-    Train the model: instantiate everything from the config and run Trainer.
+    Train the model: instantiate everything from the config and run the trainer.
 
     Parameters
     ----------
@@ -87,7 +86,7 @@ def main(config: DictConfig) -> None:
     metrics = instantiate(config.metrics)
     logger.info(f'Metrics: {metrics}')
 
-    trainer = Trainer(
+    trainer = get_class(config.trainer_class)(
         config=config,
         accelerator=accelerator,
         dataloaders=dataloaders,

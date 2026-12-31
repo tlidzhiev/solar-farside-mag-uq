@@ -1,7 +1,7 @@
 [project]
-name = "research-project-template"
+name = "solar-farside-mag-uq"
 version = "0.1.0"
-description = "Template for my research projects"
+description = "Uncertainty-Aware Solar Far-Side Magnetograms"
 readme = "README.md"
 authors = [
     { name = "tlidzhiev", email = "trlidzhiev@gmail.com" }

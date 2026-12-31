@@ -1,11 +1,36 @@
-device: "auto"
-train:
-  - _target_: lab.metrics.accuracy.AccuracyMetric
-    name: AccuracyMetric
-    num_classes: 10
-    device: ${metrics.device}
+field_scale: ${transforms.batch_transforms.train.mag._args_[0].scale}
+train: [] # the loss is enough, metrics on every step would slow down training
 inference:
-  - _target_: lab.metrics.accuracy.AccuracyMetric
-    name: AccuracyMetric
-    num_classes: 10
-    device: ${metrics.device}
+  - _target_: lab.metrics.field.MAEMetric
+    name: MAE_G
+    scale: ${metrics.field_scale}
+  - _target_: lab.metrics.field.CorrelationMetric
+    name: Correlation
+    scale: ${metrics.field_scale}
+  - _target_: lab.metrics.field.SignAccuracyMetric
+    name: SignAccuracy
+    scale: ${metrics.field_scale}
+    threshold: 100.0 # Gauss
+  - _target_: lab.metrics.field.MAEMetric
+    name: MAE_G_active
+    scale: ${metrics.field_scale}
+    active_threshold: 50.0 # Gauss, local mean of |B|
+  - _target_: lab.metrics.field.CorrelationMetric
+    name: Correlation_active
+    scale: ${metrics.field_scale}
+    active_threshold: 50.0
+  - _target_: lab.metrics.field.CorrelationMetric
+    name: Correlation_8x8
+    scale: ${metrics.field_scale}
+    bin_size: 8
+  - _target_: lab.metrics.field.FluxRatioMetric
+    name: FluxRatio
+    scale: ${metrics.field_scale}
+  - _target_: lab.metrics.field.PowerRatioMetric
+    name: PowerRatio_large
+    scale: ${metrics.field_scale}
+    min_wavelength: 32 # pixels
+  - _target_: lab.metrics.field.PowerRatioMetric
+    name: PowerRatio_small
+    scale: ${metrics.field_scale}
+    max_wavelength: 8

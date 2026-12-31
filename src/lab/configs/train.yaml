@@ -4,15 +4,17 @@ hydra:
 
 defaults:
   - _self_
-  - dataset: mnist
+  - dataset: solar_sdo
   - dataloader: default
-  - transforms: default
-  - model: baseline
-  - criterion: ce
+  - transforms: solar
+  - model: unet
+  - criterion: masked_mse
   - metrics: default
   - optimizer: default
-  - lr_scheduler: cosine
+  - lr_scheduler: cosine_warmup
   - writer: cometml
+
+trainer_class: lab.training.trainer.Trainer
 
 trainer:
   # Steps
@@ -23,7 +25,7 @@ trainer:
 
   # Logging
   log_step: 100 # optimizer steps between train logs
-  log_images: 16 # images in the logged grid of predictions
+  log_images: 4 # rows (EUV channels, true, predicted) in the image logged at each evaluation
   debug: false # true to measure data_time / step_time (synchronizes CUDA at each step)
 
   # Checkpoints
@@ -31,12 +33,12 @@ trainer:
   resume_from: null # null or checkpoint file name inside checkpoint_dir (*.pth)
   from_pretrained: null # null or path to the model checkpoint (*.pth file)
   only_best: false # true to save only model-best.pth (requires monitor)
-  monitor: "off" # "off" or "max/min metric_name"
+  monitor: "min val_loss" # "off" or "max/min metric_name"
   early_stop: null # evaluations without improvement before stopping
 
   # Hardware and numerics
   device: "auto" # device name or "auto" (no index in distributed training: each process takes its own GPU)
-  device_tensors: ["img", "label"]
+  device_tensors: ["euv", "channel_mask", "mag", "valid", "cycle_sign", "b0_deg"]
   mixed_precision: "no" # "no", "bf16" or "fp16" (with loss scaling; for GPUs without bf16)
   use_tf32: true # TF32 for fp32 matmul/conv on Ampere+ (faster, ~1e-3 rel. error); false = full fp32
   compile: null # null (eager) or torch.compile kwargs, e.g. {mode: default, fullgraph: false}

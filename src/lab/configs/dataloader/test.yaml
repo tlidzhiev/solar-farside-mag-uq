@@ -1,0 +1,8 @@
+sdo:
+  batch_size: 10
+  num_workers: 4
+
+sdo_no193: ${dataloader.sdo}
+stereo: ${dataloader.sdo}
+solo_near: ${dataloader.sdo}
+solo_fsi: ${dataloader.sdo}

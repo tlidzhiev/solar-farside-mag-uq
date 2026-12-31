@@ -1,0 +1,16 @@
+_target_: lab.model.unet.UNet
+euv_channels: 3
+out_channels: 1
+noisy_channels: 0 # 1 for flow matching / diffusion (adds the noisy magnetogram and the time)
+base_channels: 64
+channel_mults: [1, 1, 2, 4, 4] # for 512 x 512 images; [1, 2, 4, 4] for 256 x 256
+num_blocks: 2
+attention_levels: [4] # 32 x 32 for 512 x 512 images; [3] for 256 x 256
+head_dim: 64
+dropout: 0.0
+norm_groups: 32
+use_coords: true # latitude, horizontal position and mu (needs b0_deg); full-disk images only
+# The polarity flips between the solar cycles (needs cycle_sign): "output" multiplies the field by
+# the sign, "input" gives it as a channel (checkpoints trained with use_cycle_sign: true)
+cycle_sign_mode: output
+disk_radius: 0.439453125 # 450 / 1024 of the image side

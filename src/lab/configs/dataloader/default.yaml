@@ -1,8 +1,7 @@
-# batch_size and num_workers are per process (GPU) in distributed training
 train:
-  batch_size: 128
-  num_workers: 0
+  batch_size: 8
+  num_workers: 4
 
-test:
-  batch_size: 256
-  num_workers: 0
+val:
+  batch_size: 10 # 1849 frames: 9 in the last batch, which is logged
+  num_workers: 4

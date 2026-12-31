@@ -4,14 +4,14 @@ hydra:
 
 defaults:
   - _self_
-  - dataset: mnist_test
-  - dataloader: default
-  - transforms: default
-  - model: baseline
+  - dataset: test_sdo # test_sdo, test_stereo or test_solo (final test only)
+  - dataloader: test
+  - transforms: solar
+  - model: unet
   - metrics: default
 
 inferencer:
-  device_tensors: ["img", "label"]
+  device_tensors: ["euv", "channel_mask", "mag", "valid", "cycle_sign", "b0_deg"]
   device: "auto"  # device name or "auto"
   mixed_precision: "no"  # "no", "bf16" or "fp16"
   use_tf32: true  # TF32 for fp32 matmul/conv on Ampere+ (faster, ~1e-3 rel. error); false = full fp32
@@ -20,3 +20,6 @@ inferencer:
   from_pretrained: null  # path to the model checkpoint (*.pth file)
   use_ema: true  # load EMA (shadow) weights from checkpoint instead of raw weights
   save_path: "default"  # predictions saved to data/saved/{save_path}/{partition}/
+  save_images: 8 # rows (EUV channels, true, predicted) in examples.png
+  save_predictions: false # true to save all the predicted fields in Gauss (.npz)
+  field_scale: ${metrics.field_scale}

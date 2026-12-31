@@ -1,0 +1,31 @@
+train:
+  batch: # transforms of the whole batch, applied before the others
+    _target_: torch.nn.Sequential
+    _args_:
+      - _target_: lab.dataset.transforms.SolarSymmetry
+        flip_prob: ${transforms.augment.flip_prob}
+        invert_prob: ${transforms.augment.invert_prob}
+      - _target_: lab.dataset.transforms.EUVJitter
+        gain: ${transforms.augment.euv_gain}
+        contrast: ${transforms.augment.euv_contrast}
+        field: ${transforms.augment.euv_field}
+  euv:
+    _target_: torch.nn.Sequential
+    _args_:
+      - _target_: lab.dataset.transforms.NormalizeEUV # data_512/stats.json of the dataset
+        mean: [3.99665, 5.09055, 4.99541]
+        std: [0.47746, 0.71880, 0.56142]
+  mag:
+    _target_: torch.nn.Sequential
+    _args_:
+      - _target_: lab.dataset.transforms.AsinhField
+        scale: 10.0 # Gauss
+  channel_mask:
+    _target_: torch.nn.Sequential
+    _args_:
+      - _target_: lab.dataset.transforms.ChannelDropout
+        probs: ${transforms.augment.channel_dropout}
+
+inference:
+  euv: ${..train.euv}
+  mag: ${..train.mag}

@@ -1,4 +1,4 @@
-# Research Project Template
+# Uncertainty-Aware Solar Far-Side Magnetograms
 
 <p align="center">
   <a href="#about">About</a> •
@@ -10,7 +10,7 @@
 
 ## About
 
-This repository is a template for PyTorch research projects. It provides Hydra-based configs, a trainer with EMA, mixed precision (AMP), gradient accumulation, checkpointing, resuming and early stopping, multi-GPU training (DDP) via [Accelerate](https://github.com/huggingface/accelerate), an inferencer, and CometML experiment tracking. MNIST classification with a small MLP is included as a working example.
+Generating plausible magnetograms of the solar far side from EUV images, with uncertainty estimates, validated against Solar Orbiter/PHI observations.
 
 ## Installation
 
@@ -22,8 +22,8 @@ This repository is a template for PyTorch research projects. It provides Hydra-b
 
 ```bash
 # Clone the repository
-git clone https://github.com/tlidzhiev/research-project-template.git
-cd research-project-template
+git clone https://github.com/tlidzhiev/solar-farside-mag-uq.git
+cd solar-farside-mag-uq
 
 # Install uv (if not already installed)
 curl -LsSf https://astral.sh/uv/install.sh | sh
@@ -66,61 +66,6 @@ uv run <script> -cn=CONFIG_NAME HYDRA_CONFIG_ARGUMENTS
 
 Training runs are saved to `logs/{project_name}/{run_name}`, with checkpoints in the `checkpoints`
 subdirectory. Inference results (metrics and predictions) are saved to `data/saved/{save_path}`.
-
-## Examples
-
-Train the baseline model with online logging:
-
-```bash
-uv run train writer.run_name=baseline writer.mode=online
-```
-
-Train with the best-checkpoint selection and early stopping on the test accuracy:
-
-```bash
-uv run train writer.run_name=baseline trainer.monitor="max test_AccuracyMetric" trainer.early_stop=3
-```
-
-Training runs for `trainer.total_steps` optimizer steps. Validation runs every
-`trainer.eval_every_steps`; periodic checkpoints are written after an evaluation when
-`trainer.checkpoint_every_steps` is reached. A new best checkpoint is saved after any
-evaluation that improves the monitored metric. Resume from a checkpoint of the same run:
-
-```bash
-uv run train writer.run_name=baseline trainer.resume_from=checkpoint-step-1000.pth
-```
-
-The training continues from the same place in the data: the order of the samples depends only on
-`trainer.seed` and the epoch, so keep the seed when resuming.
-
-### Multi-GPU training
-
-The same script and configs work on several GPUs of one machine, one process per GPU:
-
-```bash
-uv run accelerate launch --multi_gpu --num_processes=4 -m lab.train writer.run_name=baseline
-```
-
-- `dataloader.*.batch_size` and `num_workers` are per GPU, so the effective batch size is
-  `batch_size * grad_accum_steps * num_processes`. Adjust the learning rate and
-  `trainer.total_steps` accordingly.
-- Mixed precision, gradient accumulation and compilation are set in the Hydra config
-  (`trainer.mixed_precision`, `trainer.grad_accum_steps`, `trainer.compile`), not in
-  `accelerate launch` or `accelerate config`.
-- `trainer.skip_oom` is disabled: an out-of-memory error stops the training.
-- Checkpoints do not depend on the number of GPUs: a run can be resumed on any number of them.
-- In your own trainer, call `self.train_model` (not `self.model`) in the training forward pass,
-  otherwise the gradients are not synchronized between the GPUs.
-- Inference runs on a single GPU.
-
-### Inference
-
-Evaluate the best checkpoint with the EMA weights and save the predictions to `data/saved/baseline`:
-
-```bash
-uv run inference inferencer.from_pretrained=logs/research-project-template/baseline/checkpoints/model-best.pth \
-  inferencer.use_ema=true inferencer.save_path=baseline
-```
 
 ## Credits
 
