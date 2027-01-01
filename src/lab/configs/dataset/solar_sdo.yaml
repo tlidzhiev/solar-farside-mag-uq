@@ -1,8 +1,12 @@
+paths: # null (Hugging Face Hub) or 'save_to_disk' directories
+  sdo: null
+  stereo: null # not used, for the same overrides as in solar_mix
+
 train:
   _target_: lab.dataset.solar.SolarMagnetogramDataset
   name: sdo_512
   split: train
-  local_path: null # null (Hugging Face Hub) or a 'save_to_disk' directory
+  local_path: ${dataset.paths.sdo}
   columns: [euv, channel_mask, mag, valid, cycle_sign, b0_deg]
   instance_transforms: ${transforms.instance_transforms.train}
 

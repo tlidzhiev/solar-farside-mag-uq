@@ -4,9 +4,9 @@ hydra:
 
 defaults:
   - _self_
-  - dataset: solar_sdo
+  - dataset: solar_mix # solar_mix (SDO and STEREO) or solar_sdo (with transforms: solar)
   - dataloader: default
-  - transforms: solar
+  - transforms: solar_mix
   - model: unet
   - criterion: masked_mse
   - metrics: default

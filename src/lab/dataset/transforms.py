@@ -63,6 +63,51 @@ class ChannelDropout(nn.Module):
         return torch.where(dropped.any(dim=1, keepdim=True), dropped, channel_mask)
 
 
+class ChannelPatternDropout(nn.Module):
+    """
+    Mark EUV channels as missing in 'channel_mask' (B, C) by patterns: for each sample one set of
+    channels to remove is drawn. The samples that already lack a channel keep their mask, so the
+    model never gets fewer channels than a real instrument has.
+    """
+
+    keep: torch.Tensor
+    probs: torch.Tensor
+
+    def __init__(
+        self,
+        patterns: Sequence[Sequence[int]],
+        probs: Sequence[float],
+        num_channels: int = 3,
+    ) -> None:
+        """
+        Parameters
+        ----------
+        patterns : Sequence[Sequence[int]]
+            Channels removed by each pattern, [] to remove nothing.
+        probs : Sequence[float]
+            Probability of each pattern, 1 in total.
+        num_channels : int
+            Number of EUV channels.
+        """
+        super().__init__()
+        if len(patterns) != len(probs):
+            raise ValueError(f'Got {len(patterns)} patterns but {len(probs)} probabilities.')
+        if min(probs) < 0 or abs(sum(probs) - 1) > 1e-6:
+            raise ValueError(f'The probabilities must be >= 0 and add up to 1, got {list(probs)}.')
+        keep = torch.ones(len(patterns), num_channels, dtype=torch.bool)
+        for row, channels in zip(keep, patterns, strict=True):
+            row[list(channels)] = False
+        if not keep.any(dim=1).all():
+            raise ValueError('A pattern must not remove all the channels.')
+        self.register_buffer('keep', keep)
+        self.register_buffer('probs', torch.tensor(list(probs)))
+
+    def forward(self, channel_mask: torch.Tensor) -> torch.Tensor:
+        index = torch.multinomial(self.probs, len(channel_mask), replacement=True)
+        complete = channel_mask.bool().all(dim=1, keepdim=True)
+        return torch.where(complete, channel_mask & self.keep[index], channel_mask)
+
+
 class RemoveChannels(nn.Module):
     """
     Mark the given EUV channels as missing in 'channel_mask' (..., C); the model zeroes them.

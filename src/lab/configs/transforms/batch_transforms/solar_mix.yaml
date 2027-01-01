@@ -1,0 +1,11 @@
+defaults:
+  - solar
+  - _self_
+
+train:
+  channel_mask:
+    _target_: torch.nn.Sequential
+    _args_:
+      - _target_: lab.dataset.transforms.ChannelPatternDropout
+        patterns: ${transforms.augment.channel_patterns}
+        probs: ${transforms.augment.channel_pattern_probs}

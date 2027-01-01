@@ -1,0 +1,62 @@
+paths: # null (Hugging Face Hub) or 'save_to_disk' directories
+  sdo: null
+  stereo: null
+columns: [euv, channel_mask, mag, valid, cycle_sign, b0_deg]
+
+train: # 11934 frames of SDO and 1724 of STEREO-A
+  _target_: torch.utils.data.ConcatDataset
+  datasets:
+    - _target_: lab.dataset.solar.SolarMagnetogramDataset
+      name: sdo_512
+      split: train
+      local_path: ${dataset.paths.sdo}
+      columns: ${dataset.columns}
+      instance_transforms: ${transforms.instance_transforms.train}
+    - _target_: lab.dataset.solar.SolarMagnetogramDataset
+      name: stereo_512
+      split: train
+      local_path: ${dataset.paths.stereo}
+      columns: ${dataset.columns}
+      instance_transforms: ${transforms.instance_transforms.train}
+
+val: # the best checkpoint is chosen on it
+  _target_: lab.dataset.solar.SolarMagnetogramDataset
+  name: sdo_512
+  split: validation
+  shuffle_index: true # fixed order (seed 42): the logged last batch covers the whole period
+  local_path: ${dataset.paths.sdo}
+  columns: ${dataset.columns}
+  instance_transforms: ${transforms.instance_transforms.inference}
+
+val_no193: # the channels of Solar Orbiter
+  _target_: lab.dataset.solar.SolarMagnetogramDataset
+  name: sdo_512
+  split: validation
+  shuffle_index: true
+  local_path: ${dataset.paths.sdo}
+  columns: ${dataset.columns}
+  instance_transforms:
+    channel_mask:
+      _target_: lab.dataset.transforms.RemoveChannels
+      channels: [1]
+
+val_no171: # the channels of most STEREO frames
+  _target_: lab.dataset.solar.SolarMagnetogramDataset
+  name: sdo_512
+  split: validation
+  shuffle_index: true
+  local_path: ${dataset.paths.sdo}
+  columns: ${dataset.columns}
+  instance_transforms:
+    channel_mask:
+      _target_: lab.dataset.transforms.RemoveChannels
+      channels: [2]
+
+val_stereo:
+  _target_: lab.dataset.solar.SolarMagnetogramDataset
+  name: stereo_512
+  split: validation
+  shuffle_index: true
+  local_path: ${dataset.paths.stereo}
+  columns: ${dataset.columns}
+  instance_transforms: ${transforms.instance_transforms.inference}

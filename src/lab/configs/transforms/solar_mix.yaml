@@ -1,0 +1,15 @@
+defaults:
+  - batch_transforms: solar_mix
+  - instance_transforms: default
+  - _self_
+
+augment: # for training only; 0 turns an augmentation off
+  flip_prob: 0.5 # north-south reflection
+  invert_prob: 0.5 # polarity inversion; no effect if model.cycle_sign_mode is output
+  euv_gain: 0.1 # standard deviations, see EUVJitter: errors of the calibration of other cameras
+  euv_contrast: 0.05
+  euv_field: 0.05
+  # Channels removed from the frames that have all of them (0: 304 A, 1: 193 A, 2: 171 A):
+  # none, as Solar Orbiter, as most STEREO frames
+  channel_patterns: [[], [1], [2]]
+  channel_pattern_probs: [0.4, 0.35, 0.25]

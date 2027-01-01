@@ -5,3 +5,8 @@ train:
 val:
   batch_size: 10 # 1849 frames: 9 in the last batch, which is logged
   num_workers: 4
+
+# Only in dataset: solar_mix
+val_no193: ${dataloader.val}
+val_no171: ${dataloader.val}
+val_stereo: ${dataloader.val}
