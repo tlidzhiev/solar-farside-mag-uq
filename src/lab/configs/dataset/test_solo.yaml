@@ -18,3 +18,13 @@ solo_fsi: # the far side
   local_path: null
   columns: ${dataset.solo_near.columns}
   instance_transforms: null
+
+solo_euvi: # STEREO-A images with the Solar Orbiter magnetograms, only 20 frames
+  _target_: lab.dataset.solar.SolarMagnetogramDataset
+  name: solo_euvi_512
+  split: test
+  leak_free_only: true
+  shuffle_index: true
+  local_path: null
+  columns: ${dataset.solo_near.columns}
+  instance_transforms: null

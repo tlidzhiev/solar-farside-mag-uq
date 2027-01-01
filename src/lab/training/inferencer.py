@@ -2,17 +2,20 @@ import logging
 from pathlib import Path
 from typing import Any
 
+import numpy as np
 import torch
 from omegaconf import DictConfig
+from PIL import Image
 from torch import nn
 from torch.utils.data import DataLoader
 from tqdm.auto import tqdm
 
+from lab.logger.image import prediction_grid
 from lab.metrics.base import BaseMetric
 from lab.metrics.tracker import MetricTracker
 from lab.model.base import BaseModel
 from lab.utils.amp import get_amp_dtype
-from lab.utils.io import get_root
+from lab.utils.io import get_root, write_json
 
 from .runner import BaseRunner
 
@@ -21,7 +24,9 @@ logger = logging.getLogger(__name__)
 
 class Inferencer(BaseRunner):
     """
-    Evaluates the model on the dataset and saves predictions, without optimizers and writers.
+    Evaluates the model on each partition, without optimizers and writers. Saves the metrics
+    ('metrics.json'), a picture of the first predictions ('{partition}/examples.png') and, with
+    'save_predictions', all the predicted fields ('{partition}/predictions/*.npz').
     """
 
     def __init__(
@@ -105,6 +110,8 @@ class Inferencer(BaseRunner):
         for part, dataloader in self.eval_dataloaders.items():
             logs = self._inference_part(part, dataloader)
             part_logs[part] = logs
+            # After each partition, so as not to lose the finished ones
+            write_json(part_logs, self.save_path / 'metrics.json')
         return part_logs
 
     @torch.no_grad()
@@ -157,25 +164,28 @@ class Inferencer(BaseRunner):
         for met in self.metrics['inference']:
             met.update(**batch)
 
-        # Some saving logic. This is an example
-        # Use if you need to save predictions on disk
-
-        pred_labels = batch['logits'].argmax(dim=-1).cpu()
-        labels = batch['label'].cpu()
-
-        batch_size = pred_labels.shape[0]
-        current_id = self._sample_offset
-        self._sample_offset += batch_size
-
-        for i in range(batch_size):
-            # Clone because of https://github.com/pytorch/pytorch/issues/1995
-            output_id = current_id + i
-            output = {
-                'pred_label': pred_labels[i].clone(),
-                'label': labels[i].clone(),
-            }
-
-            # You can use safetensors or other lib here
-            torch.save(output, self.save_path / part / f'output_{output_id}.pth')
+        if self._sample_offset == 0:
+            num_images = min(self.cfg_inferencer.get('save_images', 0), len(batch['pred']))
+            if num_images > 0:
+                image = Image.fromarray(prediction_grid(batch, num_images))
+                image.save(self.save_path / part / 'examples.png')
+        if self.cfg_inferencer.get('save_predictions', False):
+            self._save_predictions(batch, part)
+        self._sample_offset += len(batch['pred'])
 
         return batch
+
+    def _save_predictions(self, batch: dict[str, Any], part: str) -> None:
+        """
+        Save the predicted field of each image in Gauss (float32, H x W, row 0 is the south) with
+        its timestamp, numbered in the order of the partition.
+        """
+        save_dir = self.save_path / part / 'predictions'
+        save_dir.mkdir(exist_ok=True)
+        pred = torch.sinh(batch['pred'].float()) * self.cfg_inferencer.field_scale
+        for i, field in enumerate(pred[:, 0].cpu().numpy()):
+            np.savez_compressed(
+                save_dir / f'{self._sample_offset + i:05d}.npz',
+                pred=field,
+                timestamp=batch['timestamp'][i] if 'timestamp' in batch else '',
+            )

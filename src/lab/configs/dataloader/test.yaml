@@ -6,3 +6,4 @@ sdo_no193: ${dataloader.sdo}
 stereo: ${dataloader.sdo}
 solo_near: ${dataloader.sdo}
 solo_fsi: ${dataloader.sdo}
+solo_euvi: ${dataloader.sdo}

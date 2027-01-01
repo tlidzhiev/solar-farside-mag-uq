@@ -4,7 +4,7 @@ hydra:
 
 defaults:
   - _self_
-  - dataset: test_sdo # test_sdo, test_stereo or test_solo (final test only)
+  - dataset: test_sdo # test_sdo, test_stereo, test_solo or test_all (the last two: final test only)
   - dataloader: test
   - transforms: solar
   - model: unet

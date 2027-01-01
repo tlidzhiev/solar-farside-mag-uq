@@ -1,0 +1,5 @@
+# All the test partitions. Final test only: do not choose models or hyperparameters on it
+defaults:
+  - test_sdo
+  - test_stereo
+  - test_solo
